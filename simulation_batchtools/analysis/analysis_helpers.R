@@ -46,7 +46,8 @@ labels_tree_model <- c(
 )
 labels_scenario <- c(
   cubic = "Cubic baseline hazard", weibull = "Weibull baseline hazard",
-  covar_time_chang = "Time-varying treatment effect", covar_struc_chang = "Baseline shift"
+  covar_time_chang = "Time-varying treatment effect", covar_struc_chang = "Baseline shift",
+  stair = "Staircase", up_and_down = "Up and down", three_splits = "Three change points"
 )
 
 # One labeller for all facets; unknown variables keep their raw value
@@ -60,6 +61,7 @@ thesis_labeller <- labeller(
   delta = label_delta,
   dz = function(x) paste0("dz = ", x),
   dt = function(x) paste0("dt = ", x),
+  n = function(x) paste0("n = ", x),
   .default = label_value
 )
 
