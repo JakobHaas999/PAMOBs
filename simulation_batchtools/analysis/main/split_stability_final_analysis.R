@@ -68,8 +68,8 @@ hist_time <- plot_stability_hist(
 )
 hist_time
 
-save_plot(hist_covariate, "stability_hist_covariate", plot_dir, width = 9, height = 3)
-save_plot(hist_time, "stability_hist_time", plot_dir, width = 9, height = 3)
+save_plot(hist_covariate, "stability_hist_covariate", plot_dir, width = 6.5, height = 2.8)
+save_plot(hist_time, "stability_hist_time", plot_dir, width = 6.5, height = 2.8)
 
 ## Part b
 part_b[, covered := covered %in% TRUE]

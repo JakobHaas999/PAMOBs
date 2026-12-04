@@ -42,10 +42,12 @@ labels_tree_model <- c(
   pemtree_event = "PEM tree (event times)",
   es_grid = "Exposure-scaled PEM tree (grid)",
   es_event = "Exposure-scaled PEM tree (event times)",
-  pemtree_es = "Exposure-scaled PEM tree"
+  pemtree_es = "Exposure-scaled PEM tree",
+  palmtree = "PALM tree"
 )
 labels_scenario <- c(
   cubic = "Cubic baseline hazard", weibull = "Weibull baseline hazard",
+  lognormal = "Lognormal baseline hazard",
   covar_time_chang = "Time-varying treatment effect", covar_struc_chang = "Baseline shift",
   stair = "Staircase", up_and_down = "Up and down", three_splits = "Three change points"
 )
@@ -54,7 +56,7 @@ labels_scenario <- c(
 thesis_labeller <- labeller(
   scenario = labels_scenario,
   split_type = labels_split_type,
-  model = labels_tree_model,
+  model = as_labeller(labels_tree_model, default = label_wrap_gen(20)),
   covariate_setting = labels_covariate_setting,
   censoring_rate = label_censoring,
   df = label_df,
@@ -366,17 +368,17 @@ plot_pvalue_ecdf <- function(data, group = c("n", "df"), p_col = "p_root", facet
 
 # Saving ------------------------------------------------------------------
 # Save a plot as PDF (for LaTeX) and high-resolution PNG
-save_plot <- function(plot, filename, dir, width = 9, height = 6) {
+save_plot <- function(plot, filename, dir, width = 9, height = 6, thesis_width = 6.5) {
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
-  ggsave(
-    filename = file.path(dir, paste0(filename, ".pdf")),
-    plot = plot, width = width, height = height, units = "in",
-    device = cairo_pdf, bg = "white"
+  height <- height * thesis_width / width
+  width <- thesis_width
+  ggsave(file.path(dir, paste0(filename, ".pdf")),
+    plot = plot,
+    width = width, height = height, units = "in", device = cairo_pdf, bg = "white"
   )
-  ggsave(
-    filename = file.path(dir, paste0(filename, ".png")),
-    plot = plot, width = width, height = height, units = "in",
-    dpi = 300, bg = "white"
+  ggsave(file.path(dir, paste0(filename, ".png")),
+    plot = plot,
+    width = width, height = height, units = "in", dpi = 300, bg = "white"
   )
 }
 

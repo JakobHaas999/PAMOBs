@@ -87,6 +87,14 @@ power_curves_names <- paste0("power_curves_", c("cubic", "weibull"))
 names(power_curves_binary) <- power_curves_names
 names(power_curves_numeric) <- power_curves_names
 
+power_curves_full <- plot_power_curve(
+  power_curve_data[split_type == "numeric"],
+  facet = facet_grid(model + scenario ~ censoring_rate, labeller = thesis_labeller),
+  x_breaks = seq(0, 1, by = 0.25)
+)
+power_curves_full
+
+
 ### Split point (numeric z, true split at 0)
 tau_hat_data <- res[split_type == "numeric" & valid == TRUE & split == TRUE]
 summary_split_point <- summarise_split_points(
@@ -155,3 +163,4 @@ for (nm in names(power_curves_numeric)) {
 save_plot(p_box, paste0("split_points_boxplot_cens", 100 * censoring_plot), plot_dir)
 save_plot(p_hist_pem, paste0("split_points_hist_pemtree_n", n_plot, "_cens", 100 * censoring_plot), plot_dir, height = 9)
 save_plot(p_hist_aft, paste0("split_points_hist_weibull_aft_n", n_plot, "_cens", 100 * censoring_plot), plot_dir, height = 9)
+save_plot(power_curves_full, "power_curves_full", dir = plot_dir, width = 7, height = 9)

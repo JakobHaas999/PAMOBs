@@ -52,18 +52,12 @@ power_curve_data <- rbind(
   use.names = TRUE
 )
 
-p_power_grid <- plot_power_curve(
-  power_curve_data[model %like% "_grid$"],
+p_power <- plot_power_curve(
+  power_curve_data,
   facet = facet_thesis(rows = "model", cols = "censoring_rate"),
   x_breaks = sort(unique(power_curve_data$delta))
 )
-p_power_grid
-p_power_event <- plot_power_curve(
-  power_curve_data[model %like% "_event$"],
-  facet = facet_thesis(rows = "model", cols = "censoring_rate"),
-  x_breaks = sort(unique(power_curve_data$delta))
-)
-p_power_event
+p_power
 
 ## 4. Split point (true split at tau = 3)
 tau_hat_data <- res[split == TRUE & valid == TRUE]
@@ -105,9 +99,8 @@ save_tables(
   results_dir
 )
 
-save_plot(p_type1, "type1_error", plot_dir, width = 8, height = 4.5)
+save_plot(p_type1, "type1_error", plot_dir, width = 8, height = 4.5, thesis_width = 8)
+save_plot(p_power, "power_curves", plot_dir, width = 10, height = 8)
 save_plot(p_ecdf, paste0("p_value_ecdf_cens", 100 * censoring_plot), plot_dir)
-save_plot(p_power_grid, "power_curves_grid", plot_dir, width = 10, height = 6.5)
-save_plot(p_power_event, "power_curves_event", plot_dir, width = 10, height = 6.5)
 save_plot(p_box_grid, "split_points_boxplot_grid", plot_dir, width = 10, height = 6.5)
 save_plot(p_box_event, "split_points_boxplot_event", plot_dir, width = 10, height = 6.5)

@@ -42,7 +42,7 @@ true_hazard <- data.table::rbindlist(lapply(names(scenarios), function(s) {
 true_hazard[, scenario := factor(scenario, levels = levels(res$scenario))]
 p_hazard <- ggplot(true_hazard, aes(t, hazard)) +
   geom_vline(data = truth, aes(xintercept = tau), linetype = "dashed", colour = "grey45", linewidth = 0.5) +
-  geom_step(linewidth = 0.8, colour = pal_n[["1000"]]) +
+  geom_step(linewidth = 0.8, colour = "black") +
   facet_thesis(cols = "scenario") +
   scale_x_continuous(breaks = seq(0, admin_time, by = 2)) +
   scale_y_continuous(limits = c(0, NA)) +

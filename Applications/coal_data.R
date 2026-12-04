@@ -15,14 +15,15 @@ coal_ped <- data.frame(
 coal_ped <- aggregate(ped_status ~ tend, data = coal_ped, FUN = sum)
 coal_ped$tstart <- c(0, coal_ped$tend[-nrow(coal_ped)])
 coal_ped$offset <- log(coal_ped$tend - coal_ped$tstart)
+coal_ped <- coal_ped[, c("ped_status", "tstart", "tend", "offset")]
 
 # Fit exposure-s aled PEM tree
 fit_pem_es <- pem_tree(
   ped = coal_ped,
   alpha = 0.05,
-  pi0 = 0.05,
+  pi0 = 0.1,
   R = 1e4,
-  minevents = 10,
+  minevents = 20,
   maxdepth = Inf
 )
 
@@ -34,73 +35,45 @@ fit_pam <- gam(
   data = coal_ped,
   method = "REML"
 )
+sum(fit_pam$edf[-1])
 
-# Fit a PAM tree
-make_coal_pam_fit <- function(ped, df, min_events) {
-  force(ped)
-  force(df)
-  force(min_events)
-  cf_names <- c("(Intercept)", paste0("bs", seq_len(df)))
+# Compare models as plot
 
-  function(y, x = NULL, start = NULL, weights = NULL, offset = NULL, ..., estfun = FALSE, object = FALSE) {
-    invalid <- list(
-      coefficients = setNames(numeric(df + 1), cf_names),
-      objfun = Inf,
-      estfun = NULL,
-      object = NULL
-    )
+# Predictions of PAM
+nd <- data.frame(tend = seq(0, max(coal_ped$tend), length.out = 500))
+pred_pam <- predict(fit_pam, newdata = nd, se.fit = TRUE)
+nd$rate <- exp(pred_pam$fit)
+lower <- exp(pred_pam$fit - 1.96 * pred_pam$se.fit)
+upper <- exp(pred_pam$fit + 1.96 * pred_pam$se.fit)
+nd$year <- nd$tend + 1851
 
-    node_data <- ped[as.integer(y), , drop = FALSE]
-    if (sum(node_data$ped_status) < min_events) {
-      return(invalid)
-    }
+# Predictions of exposure-scaled PEM tree
+terminal <- fit_pem_es[fit_pem_es$terminal, ]
+steps <- data.frame(
+  year = c(terminal$from, terminal$to[length(terminal$to)]) + 1851,
+  lambda = c(terminal$lambda, terminal$lambda[length(terminal$lambda)])
+)
 
-    fit <- tryCatch(
-      suppressWarnings(glm(
-        ped_status ~ bs(tend, df = 4) + offset(offset),
-        family = poisson(),
-        data = node_data
-      )),
-      error = function(e) NULL
-    )
+coal_plot <- ggplot() +
+  geom_ribbon(data = nd, aes(x = year, ymin = lower, ymax = upper), alpha = 0.25) +
+  geom_line(data = nd, aes(x = year, y = rate, linetype = "PAM")) +
+  geom_step(data = steps, aes(x = year, y = lambda, linetype = "Exposure-scaled PEM tree")) +
+  labs(x = "Year", y = "Disasters per year", linetype = NULL) +
+  theme_bw() +
+  theme(legend.position = "top")
 
-    if (is.null(fit) || !fit$converged || any(!is.finite(coef(fit)))) {
-      return(invalid)
-    }
+print(coal_plot)
 
-    list(
-      coefficients = setNames(coef(fit), cf_names),
-      objfun = -as.numeric(logLik(fit)),
-      estfun = if (estfun) sandwich::estfun(fit) else NULL,
-      object = if (object) fit else NULL
-    )
-  }
-}
+# Save plot
+dir.create("Applications/figures", recursive = TRUE, showWarnings = FALSE)
+ggsave("Applications/figures/coal_rate.pdf", coal_plot, width = 6.5, height = 4)
 
-
-# # Compare models as plot
-#
-# # Predictions of PAM
-# nd <- data.frame(tend = seq(0, max(coal_ped$tend), length.out = 500))
-# pred_pam <- predict(fit_pam, newdata = nd, se.fit = TRUE)
-# nd$rate <- exp(pred_pam$fit)
-# lower <- exp(pred_pam$fit - 1.96 * pred_pam$se.fit)
-# upper <- exp(pred_pam$fit + 1.96 * pred_pam$se.fit)
-# nd$year <- nd$tend + 1851
-#
-# # Predictions of exposure-scaled PEM tree
-# terminal <- fit_pem_es[fit_pem_es$terminal, ]
-# steps <- data.frame(
-#   year = c(terminal$from, terminal$to[length(terminal$to)]) + 1851,
-#   lambda = c(terminal$lambda, terminal$lambda[length(terminal$lambda)])
-# )
-#
-# coal_plot <- ggplot() +
-#   geom_ribbon(data = nd, aes(x = year, ymin = lower, ymax = upper), alpha = 0.25) +
-#   geom_line(data = nd, aes(x = year, y = rate, linetype = "PAM")) +
-#   geom_step(data = steps, aes(x = year, y = lambda, linetype = "Exposure-scaled PEM tree")) +
-#   labs(x = "Year", y = "Disasters per year", linetype = NULL) +
-#   theme_bw() +
-#   theme(legend.position = "top")
-#
-# print(coal_plot)
+# Predict specific years
+years <- c(1851, 1870, 1875, 1876, 1877, 1879, 1880, 1890, 1900, 1905, 1910, 1937, 1962)
+years_pred <- predict(fit_pam, newdata = data.frame(tend = years - 1851), se.fit = TRUE)
+round(data.frame(
+  year = years,
+  rate = exp(years_pred$fit),
+  lower = exp(years_pred$fit - 1.96 * years_pred$se.fit),
+  upper = exp(years_pred$fit + 1.96 * years_pred$se.fit)
+), 3)
